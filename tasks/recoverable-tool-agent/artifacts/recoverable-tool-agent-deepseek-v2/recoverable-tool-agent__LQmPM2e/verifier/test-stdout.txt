@@ -1,0 +1,14 @@
+test_concurrent (__main__.WorkflowTests.test_concurrent) ... ok
+test_conflict_after_success (__main__.WorkflowTests.test_conflict_after_success) ... ok
+test_crash_and_restart (__main__.WorkflowTests.test_crash_and_restart) ... ok
+test_denial_and_conflict (__main__.WorkflowTests.test_denial_and_conflict) ... ok
+test_invalid (__main__.WorkflowTests.test_invalid) ... ok
+test_normal_and_replay (__main__.WorkflowTests.test_normal_and_replay) ... ok
+test_permanent_cached (__main__.WorkflowTests.test_permanent_cached) ... ok
+test_retry_budget_and_recovery (__main__.WorkflowTests.test_retry_budget_and_recovery) ... ok
+test_transient_modes (__main__.WorkflowTests.test_transient_modes) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 2.183s
+
+OK

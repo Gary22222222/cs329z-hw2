@@ -1,0 +1,111 @@
+{
+    "id": "e19bd07c-4554-4372-a40b-4a5221445f62",
+    "task_name": "portfolio/recoverable-tool-agent",
+    "trial_name": "recoverable-tool-agent__naXU3c7",
+    "trial_uri": "file:///D:/cs329z-hw2/tasks/recoverable-tool-agent/artifacts/recoverable-tool-agent-deepseek/recoverable-tool-agent__naXU3c7",
+    "task_id": {
+        "path": "D:\\cs329z-hw2\\tasks\\recoverable-tool-agent"
+    },
+    "source": null,
+    "task_checksum": "750ced7d1723b712ca574d101d077e51de7ecee6c9b61030ced15a35e35085f2",
+    "config": {
+        "task": {
+            "path": "D:\\cs329z-hw2\\tasks\\recoverable-tool-agent",
+            "git_url": null,
+            "git_commit_id": null,
+            "name": null,
+            "ref": null,
+            "overwrite": false,
+            "download_dir": null,
+            "source": null
+        },
+        "trial_name": "recoverable-tool-agent__naXU3c7",
+        "trials_dir": "D:\\cs329z-hw2\\tasks\\recoverable-tool-agent\\artifacts\\recoverable-tool-agent-deepseek",
+        "install_only": false,
+        "timeout_multiplier": 1.0,
+        "agent_timeout_multiplier": null,
+        "verifier_timeout_multiplier": null,
+        "agent_setup_timeout_multiplier": null,
+        "environment_build_timeout_multiplier": null,
+        "agent": {
+            "name": null,
+            "import_path": "pinned_agent:MiniSweAgent",
+            "model_name": "openai/deepseek-v4.1-flash-1017",
+            "n_concurrent": null,
+            "concurrency_group": null,
+            "skills": [],
+            "override_timeout_sec": null,
+            "override_setup_timeout_sec": null,
+            "max_timeout_sec": null,
+            "extra_allowed_hosts": [],
+            "kwargs": {},
+            "mcp_servers": []
+        },
+        "environment": {
+            "type": "docker",
+            "import_path": null,
+            "force_build": false,
+            "delete": true,
+            "cpu_enforcement_policy": "auto",
+            "memory_enforcement_policy": "auto",
+            "override_cpus": null,
+            "override_memory_mb": null,
+            "override_storage_mb": null,
+            "override_gpus": null,
+            "override_tpu": null,
+            "mounts": null,
+            "extra_docker_compose": [],
+            "kwargs": {},
+            "extra_allowed_hosts": []
+        },
+        "verifier": {
+            "override_timeout_sec": null,
+            "max_timeout_sec": null,
+            "disable": false
+        },
+        "artifacts": [],
+        "extra_instruction_paths": [],
+        "job_id": "8f668980-8aac-4773-a8a8-0c1a92b39ed3"
+    },
+    "agent_info": {
+        "name": "mini-swe-agent",
+        "version": "2.4.6",
+        "model_info": {
+            "name": "deepseek-v4.1-flash-1017",
+            "provider": "openai"
+        }
+    },
+    "agent_result": {
+        "n_input_tokens": 101131,
+        "n_cache_tokens": 88064,
+        "n_output_tokens": 4814,
+        "cost_usd": 0.0,
+        "rollout_details": null,
+        "metadata": null
+    },
+    "verifier_result": {
+        "rewards": {
+            "reward": 0.0
+        }
+    },
+    "exception_info": null,
+    "started_at": "2026-12-02T22:53:22.794920Z",
+    "finished_at": "2026-12-02T22:57:39.375617Z",
+    "environment_setup": {
+        "started_at": "2026-12-02T22:53:23.079202Z",
+        "finished_at": "2026-12-02T22:53:26.211928Z"
+    },
+    "agent_setup": {
+        "started_at": "2026-12-02T22:53:26.211978Z",
+        "finished_at": "2026-12-02T22:53:58.677976Z"
+    },
+    "agent_execution": {
+        "started_at": "2026-12-02T22:53:58.678096Z",
+        "finished_at": "2026-12-02T22:57:20.210021Z"
+    },
+    "verifier": {
+        "started_at": "2026-12-02T22:57:20.226208Z",
+        "finished_at": "2026-12-02T22:57:25.403126Z"
+    },
+    "step_results": null
+}

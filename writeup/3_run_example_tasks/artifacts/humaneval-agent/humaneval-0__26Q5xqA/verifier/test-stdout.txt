@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "/tests/test_outputs.py", line 20, in <module>
+    check(has_close_elements)
+  File "/tests/test_outputs.py", line 11, in check
+    assert candidate([1.0, 2.0, 3.9, 4.0, 5.0, 2.2], 0.3) is True
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError

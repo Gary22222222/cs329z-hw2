@@ -1,0 +1,10 @@
+{
+    "job_name": "recoverable-tool-agent-oracle-v2",
+    "jobs_dir": "D:\\cs329z-hw2\\tasks\\recoverable-tool-agent\\artifacts",
+    "n_concurrent_trials": 1,
+    "tasks": [
+        {
+            "path": "D:\\cs329z-hw2\\tasks\\recoverable-tool-agent"
+        }
+    ]
+}

@@ -1,0 +1,42 @@
+[
+  {
+    "trial": "recoverable-tool-agent__4mxGg8Y",
+    "reward": null,
+    "error": "AgentSetupTimeoutError"
+  },
+  {
+    "trial": "recoverable-tool-agent__gZi3Lw9",
+    "reward": {
+      "reward": 1.0
+    },
+    "error": null
+  },
+  {
+    "trial": "recoverable-tool-agent__KM2ncNb",
+    "reward": {
+      "reward": 1.0
+    },
+    "error": null
+  },
+  {
+    "trial": "recoverable-tool-agent__LQmPM2e",
+    "reward": {
+      "reward": 1.0
+    },
+    "error": null
+  },
+  {
+    "trial": "recoverable-tool-agent__SNmopHo",
+    "reward": {
+      "reward": 1.0
+    },
+    "error": null
+  },
+  {
+    "trial": "recoverable-tool-agent__2VqFKWA",
+    "reward": {
+      "reward": 1.0
+    },
+    "error": null
+  }
+]

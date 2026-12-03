@@ -1,0 +1,50 @@
+{
+    "id": "5ec1d448-ac56-4622-a162-a1aaef3f7b0d",
+    "started_at": "2026-12-02T16:59:03.697339",
+    "updated_at": "2026-12-02T19:10:56.364809",
+    "finished_at": "2026-12-02T19:10:56.364809",
+    "n_total_trials": 5,
+    "stats": {
+        "n_completed_trials": 5,
+        "n_errored_trials": 1,
+        "n_running_trials": 0,
+        "n_pending_trials": 0,
+        "n_cancelled_trials": 0,
+        "n_retries": 0,
+        "evals": {
+            "mini-swe-agent__deepseek-v4.1-flash-1017__adhoc": {
+                "n_trials": 4,
+                "n_errors": 1,
+                "metrics": [
+                    {
+                        "mean": 0.8
+                    }
+                ],
+                "pass_at_k": {
+                    "2": 1.0,
+                    "4": 1.0,
+                    "5": 1.0
+                },
+                "reward_stats": {
+                    "reward": {
+                        "1.0": [
+                            "recoverable-tool-agent__SNmopHo",
+                            "recoverable-tool-agent__KM2ncNb",
+                            "recoverable-tool-agent__LQmPM2e",
+                            "recoverable-tool-agent__gZi3Lw9"
+                        ]
+                    }
+                },
+                "exception_stats": {
+                    "AgentSetupTimeoutError": [
+                        "recoverable-tool-agent__4mxGg8Y"
+                    ]
+                }
+            }
+        },
+        "n_input_tokens": 373810,
+        "n_cache_tokens": 341248,
+        "n_output_tokens": 25784,
+        "cost_usd": 0.0
+    }
+}

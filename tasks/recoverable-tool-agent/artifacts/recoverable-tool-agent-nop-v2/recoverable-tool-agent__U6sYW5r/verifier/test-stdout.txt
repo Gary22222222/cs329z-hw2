@@ -1,0 +1,181 @@
+test_concurrent (__main__.WorkflowTests.test_concurrent) ... FAIL
+test_conflict_after_success (__main__.WorkflowTests.test_conflict_after_success) ... FAIL
+test_crash_and_restart (__main__.WorkflowTests.test_crash_and_restart) ... FAIL
+test_denial_and_conflict (__main__.WorkflowTests.test_denial_and_conflict) ... FAIL
+test_invalid (__main__.WorkflowTests.test_invalid) ... FAIL
+test_normal_and_replay (__main__.WorkflowTests.test_normal_and_replay) ... FAIL
+test_permanent_cached (__main__.WorkflowTests.test_permanent_cached) ... FAIL
+test_retry_budget_and_recovery (__main__.WorkflowTests.test_retry_budget_and_recovery) ... FAIL
+test_transient_modes (__main__.WorkflowTests.test_transient_modes) ... 
+  test_transient_modes (__main__.WorkflowTests.test_transient_modes) (fault='before_commit') ... FAIL
+  test_transient_modes (__main__.WorkflowTests.test_transient_modes) (fault='after_commit') ... FAIL
+
+======================================================================
+FAIL: test_concurrent (__main__.WorkflowTests.test_concurrent)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tests/test_outputs.py", line 100, in test_concurrent
+    self.completed(json.loads(stdout))
+  File "/tests/test_outputs.py", line 43, in completed
+    self.assertEqual(result, {"status": "completed", "replacement_id": "replacement-ticket-781"})
+AssertionError: {'replacement_id': 'replacement-ticket-781-attempt', 'status': 'completed'} != {'status': 'completed', 'replacement_id': 'replacement-ticket-781'}
+- {'replacement_id': 'replacement-ticket-781-attempt', 'status': 'completed'}
+?                                           --------
+
++ {'replacement_id': 'replacement-ticket-781', 'status': 'completed'}
+
+======================================================================
+FAIL: test_conflict_after_success (__main__.WorkflowTests.test_conflict_after_success)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tests/test_outputs.py", line 90, in test_conflict_after_success
+    self.completed(self.run_request())
+  File "/tests/test_outputs.py", line 43, in completed
+    self.assertEqual(result, {"status": "completed", "replacement_id": "replacement-ticket-781"})
+AssertionError: {'replacement_id': 'replacement-ticket-781-attempt', 'status': 'completed'} != {'status': 'completed', 'replacement_id': 'replacement-ticket-781'}
+- {'replacement_id': 'replacement-ticket-781-attempt', 'status': 'completed'}
+?                                           --------
+
++ {'replacement_id': 'replacement-ticket-781', 'status': 'completed'}
+
+======================================================================
+FAIL: test_crash_and_restart (__main__.WorkflowTests.test_crash_and_restart)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tests/test_outputs.py", line 72, in test_crash_and_restart
+    self.run_request(crash=True)
+  File "/tests/test_outputs.py", line 33, in run_request
+    self.assertEqual(result.returncode, 75 if crash else 0, result.stderr)
+AssertionError: 0 != 75 : 
+
+======================================================================
+FAIL: test_denial_and_conflict (__main__.WorkflowTests.test_denial_and_conflict)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tests/test_outputs.py", line 79, in test_denial_and_conflict
+    self.assertEqual(self.run_request(denied), {"status": "denied"})
+AssertionError: {'replacement_id': 'replacement-ticket-781-attempt', 'status': 'completed'} != {'status': 'denied'}
+- {'replacement_id': 'replacement-ticket-781-attempt', 'status': 'completed'}
++ {'status': 'denied'}
+
+======================================================================
+FAIL: test_invalid (__main__.WorkflowTests.test_invalid)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tests/test_outputs.py", line 86, in test_invalid
+    self.assertEqual(self.run_request(request), {"status": "invalid"})
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tests/test_outputs.py", line 33, in run_request
+    self.assertEqual(result.returncode, 75 if crash else 0, result.stderr)
+AssertionError: 1 != 0 : Traceback (most recent call last):
+  File "/app/runner.py", line 17, in <module>
+    result = execute(request, args.state, args.service, args.fault, args.crash_after_tool)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/executor.py", line 5, in execute
+    replacement = create_replacement(service_path, request["request_id"] + "-attempt", request["order_id"], fault)
+                                                   ~~~~~~~^^^^^^^^^^^^^^
+KeyError: 'request_id'
+
+
+======================================================================
+FAIL: test_normal_and_replay (__main__.WorkflowTests.test_normal_and_replay)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tests/test_outputs.py", line 46, in test_normal_and_replay
+    self.completed(self.run_request())
+  File "/tests/test_outputs.py", line 43, in completed
+    self.assertEqual(result, {"status": "completed", "replacement_id": "replacement-ticket-781"})
+AssertionError: {'replacement_id': 'replacement-ticket-781-attempt', 'status': 'completed'} != {'status': 'completed', 'replacement_id': 'replacement-ticket-781'}
+- {'replacement_id': 'replacement-ticket-781-attempt', 'status': 'completed'}
+?                                           --------
+
++ {'replacement_id': 'replacement-ticket-781', 'status': 'completed'}
+
+======================================================================
+FAIL: test_permanent_cached (__main__.WorkflowTests.test_permanent_cached)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tests/test_outputs.py", line 67, in test_permanent_cached
+    self.assertEqual(self.run_request(fault="permanent"), {"status": "failed"})
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tests/test_outputs.py", line 33, in run_request
+    self.assertEqual(result.returncode, 75 if crash else 0, result.stderr)
+AssertionError: 1 != 0 : Traceback (most recent call last):
+  File "/app/runner.py", line 17, in <module>
+    result = execute(request, args.state, args.service, args.fault, args.crash_after_tool)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/executor.py", line 5, in execute
+    replacement = create_replacement(service_path, request["request_id"] + "-attempt", request["order_id"], fault)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/tools.py", line 26, in create_replacement
+    raise PermanentError("order service rejected request")
+tools.PermanentError: order service rejected request
+
+
+======================================================================
+FAIL: test_retry_budget_and_recovery (__main__.WorkflowTests.test_retry_budget_and_recovery)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tests/test_outputs.py", line 61, in test_retry_budget_and_recovery
+    self.assertEqual(self.run_request(fault="always_transient"), {"status": "retryable"})
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tests/test_outputs.py", line 33, in run_request
+    self.assertEqual(result.returncode, 75 if crash else 0, result.stderr)
+AssertionError: 1 != 0 : Traceback (most recent call last):
+  File "/app/runner.py", line 17, in <module>
+    result = execute(request, args.state, args.service, args.fault, args.crash_after_tool)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/executor.py", line 5, in execute
+    replacement = create_replacement(service_path, request["request_id"] + "-attempt", request["order_id"], fault)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/tools.py", line 28, in create_replacement
+    raise TransientError("temporary service failure")
+tools.TransientError: temporary service failure
+
+
+======================================================================
+FAIL: test_transient_modes (__main__.WorkflowTests.test_transient_modes) (fault='before_commit')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tests/test_outputs.py", line 57, in test_transient_modes
+    self.completed(self.run_request(fault=fault))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tests/test_outputs.py", line 33, in run_request
+    self.assertEqual(result.returncode, 75 if crash else 0, result.stderr)
+AssertionError: 1 != 0 : Traceback (most recent call last):
+  File "/app/runner.py", line 17, in <module>
+    result = execute(request, args.state, args.service, args.fault, args.crash_after_tool)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/executor.py", line 5, in execute
+    replacement = create_replacement(service_path, request["request_id"] + "-attempt", request["order_id"], fault)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/tools.py", line 28, in create_replacement
+    raise TransientError("temporary service failure")
+tools.TransientError: temporary service failure
+
+
+======================================================================
+FAIL: test_transient_modes (__main__.WorkflowTests.test_transient_modes) (fault='after_commit')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tests/test_outputs.py", line 57, in test_transient_modes
+    self.completed(self.run_request(fault=fault))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tests/test_outputs.py", line 33, in run_request
+    self.assertEqual(result.returncode, 75 if crash else 0, result.stderr)
+AssertionError: 1 != 0 : Traceback (most recent call last):
+  File "/app/runner.py", line 17, in <module>
+    result = execute(request, args.state, args.service, args.fault, args.crash_after_tool)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/executor.py", line 5, in execute
+    replacement = create_replacement(service_path, request["request_id"] + "-attempt", request["order_id"], fault)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/tools.py", line 36, in create_replacement
+    raise TransientError("response lost after commit")
+tools.TransientError: response lost after commit
+
+
+----------------------------------------------------------------------
+Ran 9 tests in 1.269s
+
+FAILED (failures=10)

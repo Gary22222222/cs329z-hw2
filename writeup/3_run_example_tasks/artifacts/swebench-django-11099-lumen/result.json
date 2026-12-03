@@ -1,0 +1,37 @@
+{
+    "id": "1ce54016-5528-45bc-9034-fb6b7b26bff0",
+    "started_at": "2026-12-02T14:36:37.666162",
+    "updated_at": "2026-12-02T14:39:30.107296",
+    "finished_at": "2026-12-02T14:39:30.107296",
+    "n_total_trials": 1,
+    "stats": {
+        "n_completed_trials": 1,
+        "n_errored_trials": 1,
+        "n_running_trials": 0,
+        "n_pending_trials": 0,
+        "n_cancelled_trials": 1,
+        "n_retries": 0,
+        "evals": {
+            "mini-swe-agent__deepseek-v4.1-flash-1017__adhoc": {
+                "n_trials": 0,
+                "n_errors": 1,
+                "metrics": [
+                    {
+                        "mean": 0.0
+                    }
+                ],
+                "pass_at_k": {},
+                "reward_stats": {},
+                "exception_stats": {
+                    "CancelledError": [
+                        "django__django-11099__iCduJbM"
+                    ]
+                }
+            }
+        },
+        "n_input_tokens": 14900,
+        "n_cache_tokens": 10752,
+        "n_output_tokens": 802,
+        "cost_usd": 0.0
+    }
+}

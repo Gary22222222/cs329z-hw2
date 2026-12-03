@@ -1,0 +1,12 @@
+{
+  "instruction.md": "54f0acb64d13707cdfaac9c968e2c10d6b5d371fb1dac01f88157bea2b2c2f4f",
+  "task.toml": "677de6d4ec186f1817767b7d88f602944019f3676226cdbe9f90c4a96d4a1776",
+  "environment/Dockerfile": "b57a4ead75a0b2ba12a5fe43da750aa41991680682fd4f2abe5e745f81b633ca",
+  "tests/test.sh": "168242e1ed58eed13f52ea9135ea4d263513ee5dcdaefaef10ef490f209ae833",
+  "tests/test_outputs.py": "f061768a5062921fd1bbb98a6ea9c3ae8b963adbb762c99a69fdad95c878bd4d",
+  "environment/app/executor.py": "2d464b23255f7579c944c655f4620b59109340c01d145e0d95f6c04d1c5e99e2",
+  "environment/app/runner.py": "397cede042b83f15d24dce0728c84474458809c77c3947d0112cfd96e6dd09f8",
+  "environment/app/tools.py": "44fe6e4fb8b8363d565e6c5da4f78d12ae162e06a9b79d5a9b7673cd1f9f75c9",
+  "solution/executor.py": "bf09bd775d476c76f5c0fd843b908b3d3c8fdf5f8a703f22c1c53c2139699fe6",
+  "solution/solve.sh": "86dff1bd645283adca6d395f55af88f43be748d24ab860dfd10ff8c6d2f74c82"
+}

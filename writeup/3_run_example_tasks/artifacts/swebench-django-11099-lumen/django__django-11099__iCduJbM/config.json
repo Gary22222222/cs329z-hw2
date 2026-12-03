@@ -1,0 +1,12 @@
+{
+    "task": {
+        "path": "tasks\\django__django-11099"
+    },
+    "trial_name": "django__django-11099__iCduJbM",
+    "trials_dir": "writeup\\3_run_example_tasks\\artifacts\\swebench-django-11099-lumen",
+    "agent": {
+        "import_path": "pinned_agent:MiniSweAgent",
+        "model_name": "openai/deepseek-v4.1-flash-1017"
+    },
+    "job_id": "1ce54016-5528-45bc-9034-fb6b7b26bff0"
+}

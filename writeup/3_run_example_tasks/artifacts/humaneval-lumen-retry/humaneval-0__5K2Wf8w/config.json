@@ -1,0 +1,12 @@
+{
+    "task": {
+        "path": "tasks\\humaneval-0"
+    },
+    "trial_name": "humaneval-0__5K2Wf8w",
+    "trials_dir": "writeup\\3_run_example_tasks\\artifacts\\humaneval-lumen-retry",
+    "agent": {
+        "import_path": "pinned_agent:MiniSweAgent",
+        "model_name": "openai/deepseek-v4.1-flash-1017"
+    },
+    "job_id": "e24ca513-9edf-4493-9e53-9ff487b807a5"
+}

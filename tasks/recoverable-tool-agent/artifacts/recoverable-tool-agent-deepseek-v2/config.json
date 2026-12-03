@@ -1,0 +1,17 @@
+{
+    "job_name": "recoverable-tool-agent-deepseek-v2",
+    "jobs_dir": "D:\\cs329z-hw2\\tasks\\recoverable-tool-agent\\artifacts",
+    "n_attempts": 5,
+    "n_concurrent_trials": 1,
+    "agents": [
+        {
+            "import_path": "pinned_agent:MiniSweAgent",
+            "model_name": "openai/deepseek-v4.1-flash-1017"
+        }
+    ],
+    "tasks": [
+        {
+            "path": "D:\\cs329z-hw2\\tasks\\recoverable-tool-agent"
+        }
+    ]
+}

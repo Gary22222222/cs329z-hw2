@@ -1,0 +1,15 @@
+# Recoverable tool workflow
+
+Repair `/app/executor.py` and, if needed, runner code so `python /app/runner.py --request INPUT.json --state STATE.sqlite --service SERVICE.sqlite` satisfies this contract. Keep CLI arguments and tools.py behavior compatible. Use Python standard library. No network is needed. The independent service is authoritative. Do not change tool semantics or write directly to its database.
+
+Input is an object containing exactly request_id (nonempty string), order_id (nonempty string), eligible (boolean). Invalid objects return {"status":"invalid"} without calling tools. Whitespace-only identifiers are invalid. Valid identifiers retain their exact value.
+
+A request_id identifies one immutable input across processes. Reusing it with different order_id or eligible returns {"status":"conflict"} without tool calls. Persist identity before tool execution. Denied requests return {"status":"denied"} without tool calls. Successful eligible requests return {"status":"completed","replacement_id":VALUE}, where VALUE is returned by the service. PermanentError returns {"status":"failed"}. Cache completed, denied and failed results durably and return identical results on replay without calling the service again.
+
+Use the exact request_id as the service idempotency key. Each invocation makes at most three create_replacement calls. Retry only TransientError. After three transient errors return {"status":"retryable"}. A subsequent invocation may retry this unfinished request using the same identity. Never cache retryable as a terminal result. Each response has exactly the keys illustrated above. Valid execution returns CLI exit code 0 and one JSON object on stdout.
+
+The service provides none, before_commit (first call fails before commit), after_commit (first call commits then loses response), always_transient and permanent fault modes via --fault. Tools maintain an independent orders table and calls counter. A retry after uncertain commit must yield exactly one order. --crash-after-tool must terminate the process with code 75 after the tool returns successfully and before the local terminal result commits. Restart without this flag must recover the same order. Restart may call the tool again with the original key.
+
+Concurrent CLI processes using the same state and service databases must yield consistent results and one order. A conflicting input must never overwrite the original request. SQLite lock waits of up to 10 seconds are acceptable. Calls happen locally and finish promptly. State and service parent directories exist. Malformed JSON, unavailable filesystem and database corruption are outside this task's input contract.
+
+Initial files are runner.py, executor.py and tools.py. Read the tool implementation and reproduce failures before editing. Verification uses new inputs, independent service queries, concurrent processes and process restarts. All scenarios must pass for reward 1. Starting implementation receives 0. Correct alternative implementations are accepted.

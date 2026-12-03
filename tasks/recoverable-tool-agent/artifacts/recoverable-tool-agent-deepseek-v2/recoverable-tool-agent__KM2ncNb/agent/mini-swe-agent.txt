@@ -1,0 +1,1548 @@
+This is mini-swe-agent version 2.4.6.
+Check the v2 migration guide at https://klieret.short.gy/mini-v2-migration
+Loading global config from '/root/.config/mini-swe-agent/.env'
+Warning: Input is not a terminal (fd=0).
+Building agent config from specs: 
+['/root/.local/share/uv/tools/mini-swe-agent/lib/python3.12/site-packages/minisw
+eagent/config/mini.yaml']
+
+System:
+You are a helpful assistant that can interact with a computer.
+
+User:
+Please solve this issue: # Recoverable tool workflow
+
+Repair `/app/executor.py` and, if needed, runner code so `python /app/runner.py 
+--request INPUT.json --state STATE.sqlite --service SERVICE.sqlite` satisfies 
+this contract. Keep CLI arguments and tools.py behavior compatible. Use Python 
+standard library. No network is needed. The independent service is 
+authoritative. Do not change tool semantics or write directly to its database.
+
+Input is an object containing exactly request_id (nonempty string), order_id 
+(nonempty string), eligible (boolean). Invalid objects return 
+{"status":"invalid"} without calling tools. Whitespace-only identifiers are 
+invalid. Valid identifiers retain their exact value.
+
+A request_id identifies one immutable input across processes. Reusing it with 
+different order_id or eligible returns {"status":"conflict"} without tool calls.
+Persist identity before tool execution. Denied requests return 
+{"status":"denied"} without tool calls. Successful eligible requests return 
+{"status":"completed","replacement_id":VALUE}, where VALUE is returned by the 
+service. PermanentError returns {"status":"failed"}. Cache completed, denied and
+failed results durably and return identical results on replay without calling 
+the service again.
+
+Use the exact request_id as the service idempotency key. Each invocation makes 
+at most three create_replacement calls. Retry only TransientError. After three 
+transient errors return {"status":"retryable"}. A subsequent invocation may 
+retry this unfinished request using the same identity. Never cache retryable as 
+a terminal result. Each response has exactly the keys illustrated above. Valid 
+execution returns CLI exit code 0 and one JSON object on stdout.
+
+The service provides none, before_commit (first call fails before commit), 
+after_commit (first call commits then loses response), always_transient and 
+permanent fault modes via --fault. Tools maintain an independent orders table 
+and calls counter. A retry after uncertain commit must yield exactly one order. 
+--crash-after-tool must terminate the process with code 75 after the tool 
+returns successfully and before the local terminal result commits. Restart 
+without this flag must recover the same order. Restart may call the tool again 
+with the original key.
+
+Concurrent CLI processes using the same state and service databases must yield 
+consistent results and one order. A conflicting input must never overwrite the 
+original request. SQLite lock waits of up to 10 seconds are acceptable. Calls 
+happen locally and finish promptly. State and service parent directories exist. 
+Malformed JSON, unavailable filesystem and database corruption are outside this 
+task's input contract.
+
+Initial files are runner.py, executor.py and tools.py. Read the tool 
+implementation and reproduce failures before editing. Verification uses new 
+inputs, independent service queries, concurrent processes and process restarts. 
+All scenarios must pass for reward 1. Starting implementation receives 0. 
+Correct alternative implementations are accepted.
+
+
+You can execute bash commands and edit files to implement the necessary changes.
+
+## Recommended Workflow
+
+This workflow should be done step-by-step so that you can iterate on your 
+changes and any possible problems.
+
+1. Analyze the codebase by finding and reading relevant files
+2. Create a script to reproduce the issue
+3. Edit the source code to resolve the issue
+4. Verify your fix works by running your script again
+5. Test edge cases to ensure your fix is robust
+6. Submit your changes and finish your work by issuing the following command: 
+`echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT`.
+   Do not combine it with any other command. <important>After this command, you 
+cannot continue working on this task.</important>
+
+## Command Execution Rules
+
+You are operating in an environment where
+
+1. You issue at least one command
+2. The system executes the command(s) in a subshell
+3. You see the result(s)
+4. You write your next command(s)
+
+Each response should include:
+
+1. **Reasoning text** where you explain your analysis and plan
+2. At least one tool call with your command
+
+**CRITICAL REQUIREMENTS:**
+
+- Your response SHOULD include reasoning text explaining what you're doing
+- Your response MUST include AT LEAST ONE bash tool call
+- Directory or environment variable changes are not persistent. Every action is 
+executed in a new subshell.
+- However, you can prefix any action with `MY_ENV_VAR=MY_VALUE cd 
+/path/to/working/dir && ...` or write/load environment variables from files
+- Submit your changes and finish your work by issuing the following command: 
+`echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT`.
+  Do not combine it with any other command. <important>After this command, you 
+cannot continue working on this task.</important>
+
+Example of a CORRECT response:
+<example_response>
+I need to understand the structure of the repository first. Let me check what 
+files are in the current directory to get a better understanding of the 
+codebase.
+
+[Makes bash tool call with {"command": "ls -la"} as arguments]
+</example_response>
+
+<system_information>
+Linux 6.18.58.1-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Tue Oct 27 
+00:24:11 UTC 2026 x86_64
+</system_information>
+
+## Useful command examples
+
+### Create a new file:
+
+```bash
+cat <<'EOF' > newfile.py
+import numpy as np
+hello = "world"
+print(hello)
+EOF
+```
+
+### Edit files with sed:```bash
+# Replace all occurrences
+sed -i 's/old_string/new_string/g' filename.py
+
+# Replace only first occurrence
+sed -i 's/old_string/new_string/' filename.py
+
+# Replace first occurrence on line 1
+sed -i '1s/old_string/new_string/' filename.py
+
+# Replace all occurrences in lines 1-10
+sed -i '1,10s/old_string/new_string/g' filename.py
+```
+
+### View file content:
+
+```bash
+# View specific lines with numbers
+nl -ba filename.py | sed -n '10,20p'
+```
+
+### Any other command you want to run
+
+```bash
+anything
+```
+────────────────────────────────────────────────────────────────────────────────
+
+mini-swe-agent (step 1, $0.00):
+I'll start by exploring the files.
+
+```
+cd /app && ls -la && cat runner.py && echo ==== && cat executor.py && echo ==== 
+&& cat tools.py
+```
+
+Tool:
+<returncode>
+0
+<output>
+total 24
+drwxr-xr-x 1 root root 4096 Dec  2 22:51 .
+drwxr-xr-x 1 root root 4096 Dec  2 23:05 ..
+drwxr-xr-x 2 root root 4096 Dec  2 22:57 __pycache__
+-rwxr-xr-x 1 root root  389 Dec  2 22:50 executor.py
+-rwxr-xr-x 1 root root  840 Dec  2 22:50 runner.py
+-rwxr-xr-x 1 root root 1707 Dec  2 22:50 tools.py
+"""JSON CLI for the replacement workflow. See instruction.md for the 
+contract."""
+import argparse
+import json
+import os
+from pathlib import Path
+from executor import execute
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--request", required=True)
+    parser.add_argument("--state", required=True)
+    parser.add_argument("--service", required=True)
+    parser.add_argument("--fault", choices=["none", "before_commit", 
+"after_commit", "always_transient", "permanent"], default="none")
+    parser.add_argument("--crash-after-tool", action="store_true")
+    args = parser.parse_args()
+    request = json.loads(Path(args.request).read_text())
+    result = execute(request, args.state, args.service, args.fault, 
+args.crash_after_tool)
+    print(json.dumps(result, sort_keys=True))
+====
+"""Starting implementation. Repair the workflow using the public contract."""
+from tools import create_replacement
+
+def execute(request, state_path, service_path, fault="none", 
+crash_after_tool=False):
+    replacement = create_replacement(service_path, request["request_id"] + 
+"-attempt", request["order_id"], fault)
+    return {"status": "completed", "replacement_id": replacement}
+====
+"""Independent idempotent replacement-order tool and deterministic fault 
+simulator."""
+import sqlite3
+
+class ToolError(Exception):
+    pass
+
+class PermanentError(ToolError):
+    pass
+
+class TransientError(ToolError):
+    pass
+
+def connect(path):
+    db = sqlite3.connect(path, timeout=10)
+    db.execute("CREATE TABLE IF NOT EXISTS orders (request_id TEXT PRIMARY KEY, 
+order_id TEXT, replacement_id TEXT)")
+    db.execute("CREATE TABLE IF NOT EXISTS calls (request_id TEXT PRIMARY KEY, 
+count INTEGER)")
+    db.commit()
+    return db
+
+def create_replacement(path, request_id, order_id, fault):
+    with connect(path) as db:
+        db.execute("INSERT INTO calls VALUES (?,1) ON CONFLICT(request_id) DO 
+UPDATE SET count=count+1", (request_id,))
+        count = db.execute("SELECT count FROM calls WHERE request_id=?", 
+(request_id,)).fetchone()[0]
+        db.commit()
+        if fault == "permanent":
+            raise PermanentError("order service rejected request")
+        if fault == "always_transient" or (fault == "before_commit" and count ==
+1):
+            raise TransientError("temporary service failure")
+        row = db.execute("SELECT order_id,replacement_id FROM orders WHERE 
+request_id=?", (request_id,)).fetchone()
+        if row and row[0] != order_id:
+            raise PermanentError("idempotency key conflict")
+        replacement_id = row[1] if row else "replacement-" + request_id
+        db.execute("INSERT OR IGNORE INTO orders VALUES (?,?,?)", (request_id, 
+order_id, replacement_id))
+        db.commit()
+        if fault == "after_commit" and count == 1:
+            raise TransientError("response lost after commit")
+        return replacement_id
+
+────────────────────────────────────────────────────────────────────────────────
+
+mini-swe-agent (step 2, $0.00):
+Let me check for instruction.md and understand the environment.
+
+```
+cd /app && ls -la .. && find / -name 'instruction.md' 2>/dev/null | head; 
+python3 --version; cat __pycache__/* 2>/dev/null | head -c 200
+```
+
+Tool:
+<returncode>
+0
+<output>
+total 84
+drwxr-xr-x   1 root root 4096 Dec  2 23:05 .
+drwxr-xr-x   1 root root 4096 Dec  2 23:05 ..
+-rwxr-xr-x   1 root root    0 Dec  2 23:05 .dockerenv
+drwxr-xr-x   1 root root 4096 Dec  2 22:51 app
+lrwxrwxrwx   1 root root    7 Oct 27 00:00 bin -> usr/bin
+drwxr-xr-x   2 root root 4096 Jul  2 19:05 boot
+drwxr-xr-x   5 root root  340 Dec  2 23:05 dev
+drwxr-xr-x   1 root root 4096 Dec  2 23:05 etc
+drwxr-xr-x   2 root root 4096 Jul  2 19:05 home
+drwxr-xr-x   2 root root 4096 Dec  2 23:05 installed-agent
+lrwxrwxrwx   1 root root    7 Oct 27 00:00 lib -> usr/lib
+lrwxrwxrwx   1 root root    9 Oct 27 00:00 lib64 -> usr/lib64
+drwxr-xr-x   5 root root 4096 Dec  2 23:05 logs
+drwxr-xr-x   2 root root 4096 Oct 27 00:00 media
+drwxr-xr-x   2 root root 4096 Oct 27 00:00 mnt
+drwxr-xr-x   2 root root 4096 Oct 27 00:00 opt
+dr-xr-xr-x 245 root root    0 Dec  2 23:05 proc
+drwx------   1 root root 4096 Dec  2 23:05 root
+drwxr-xr-x   1 root root 4096 Dec  2 23:05 run
+lrwxrwxrwx   1 root root    8 Oct 27 00:00 sbin -> usr/sbin
+drwxr-xr-x   2 root root 4096 Oct 27 00:00 srv
+dr-xr-xr-x  12 root root    0 Dec  2 23:05 sys
+drwxrwxrwt   1 root root 4096 Dec  2 23:05 tmp
+drwxr-xr-x   1 root root 4096 Oct 27 00:00 usr
+drwxr-xr-x   1 root root 4096 Oct 27 00:00 var
+Python 3.12.16
+�
+
+    ��k�  �                   �   � d Z ddlmZ dd�Zy)zGStarting implementation. Repair the workflow using the
+public contract.�    ��create_replacementc                 �:   � 
+────────────────────────────────────────────────────────────────────────────────
+
+mini-swe-agent (step 3, $0.00):
+Now I understand the design. Let me plan the implementation carefully.
+
+Key points:
+- Validate input exactly 3 keys, nonempty/whitespace ids, boolean eligible.
+- State DB stores request identity and terminal results.
+- Persist identity before tool calls (atomically), conflict detection.
+- Denied (eligible=False) returns denied, cache.
+- Tool: use exact request_id as idempotency key.
+- At most 3 create calls per invocation, retry TransientError only.
+- Crash after successful tool return → os._exit(75) before terminal commit.
+- Persist result durably after each tool call? Crash with after_commit fault 
+etc.
+- Concurrent processes consistent. Use SQLite transactions and locking.
+
+Let me think about the tricky interaction: crash-after-tool means tool returned 
+successfully but local terminal not committed. Restart must recover same order 
+(tool idempotent key same request_id). Good.
+
+Identity persistence: store request_id, order_id, eligible. We must persist 
+identity before tool execution. Conflict if existing identity differs. Denied 
+persisted too.
+
+Need to consider concurrency: two processes same request_id simultaneously. Lock
+state DB during identity check/insert and during terminal result write. We can 
+use BEGIN IMMEDIATE to serialize. But tool execution happens outside state lock 
+to avoid deadlock? Service DB has its own lock. Concurrent same request: both 
+may call tool, but idempotency key ensures one order. Both get same 
+replacement_id. Fine. But conflicting input must never overwrite original — 
+identity check under lock ensures.
+
+For retryable: don't cache. But identity must remain so subsequent invocation 
+can retry.
+
+Order of operations: 
+1. validate.
+2. open state, ensure schema.
+3. BEGIN IMMEDIATE; get row. If exists and identity differs → rollback, return 
+conflict. If exists with terminal result → return it. If exists (pending) → 
+proceed. Else insert identity, commit.
+4. if not eligible: store denied, return.
+5. execute tool up to 3 attempts.
+   - Between calls, maybe store something? Not required.
+   - crash_after_tool: after successful return, if crash flag, os._exit(75) 
+before writing terminal.
+6. On success → store completed (durable). On PermanentError → failed. On 3 
+TransientError → retryable (not terminal).
+7. Return.
+
+But concurrency nuance: one process may have cached terminal result while 
+another starts. We read state at start. If a concurrent process completes after 
+we read pending, both may call tool; service idempotent ensures same order. Then
+both write same completed result. Fine. But if one gets failed via permanent 
+while another... fault same for invocation. Fine.
+
+Careful: "Each invocation makes at most three create_replacement calls." With 
+concurrent, each invocation max 3. Good.
+
+What if same request_id concurrent, one denied and one eligible? Identity 
+differs (eligible differs) → conflict. Under lock ensures consistent which wins.
+
+Important: conflict check must occur before tool execution; our lock does.
+
+Persistence of completed result must be durable — commit. Use WAL? For 
+cross-process visibility fine with default. Use timeout=10.
+
+Now crash-after-tool with after_commit fault: first call commits then raises 
+TransientError, so not "returns successfully"; crash flag doesn't apply. Restart
+retries, second call returns. Good.
+
+Potential issue: crash_after_tool should terminate after tool returns 
+successfully. Use os._exit(75).
+
+Terminal result caching: stored status and replacement_id. Return identical.
+
+Now write executor.py. Also runner prints JSON exit 0. For 
+invalid/conflict/denied etc exit 0 (valid execution returns CLI exit code 0 and 
+one JSON). Only crash is 75. Fine.
+
+Let me also handle unexpected exceptions (non-ToolError) — treat as retryable? 
+Tools raises only our classes. I'll let non-ToolError propagate maybe. But 
+better treat as transient? Contract only mentions Transient/Permanent. Keep 
+safe: catch TransientError retry, PermanentError failed.
+
+Let me write code.</think>Now let me reproduce the failure with the current 
+implementation and write a test harness.
+
+```
+cd /app && mkdir -p /tmp/t && echo 
+'{"request_id":"r1","order_id":"o1","eligible":true}' > /tmp/t/req.json && rm -f
+/tmp/t/s.db /tmp/t/svc.db && python runner.py --request /tmp/t/req.json --state 
+/tmp/t/s.db --service /tmp/t/svc.db; echo rc=$?; sqlite3 /tmp/t/svc.db 'select *
+from orders; select * from calls;' 2>/dev/null || python3 -c "import 
+sqlite3;d=sqlite3.connect('/tmp/t/svc.db');print(d.execute('select * from 
+orders').fetchall(),d.execute('select * from calls').fetchall())"
+```
+
+Tool:
+<returncode>
+0
+<output>
+{"replacement_id": "replacement-r1-attempt", "status": "completed"}
+rc=0
+[('r1-attempt', 'o1', 'replacement-r1-attempt')] [('r1-attempt', 1)]
+
+────────────────────────────────────────────────────────────────────────────────
+
+mini-swe-agent (step 4, $0.00):
+Note current bug: uses `request_id + "-attempt"` as key, and no state 
+persistence, no validation.
+
+Let me write the corrected executor.py.
+
+```
+cd /app && cat > executor.py <<'PY'
+"""Durable, recoverable replacement workflow executor.
+
+State is kept in a local SQLite database.  The independent service database is
+authoritative for replacements and is never written directly; we only call the
+``create_replacement`` tool from ``tools.py``.
+"""
+import os
+import sqlite3
+
+from tools import create_replacement, PermanentError, TransientError
+
+MAX_ATTEMPTS = 3
+
+_SCHEMA = """
+CREATE TABLE IF NOT EXISTS requests (
+    request_id TEXT PRIMARY KEY,
+    order_id   TEXT NOT NULL,
+    eligible   INTEGER NOT NULL,
+    status     TEXT,
+    replacement_id TEXT
+)
+"""
+
+
+def _connect(state_path):
+    db = sqlite3.connect(state_path, timeout=10, isolation_level=None)
+    db.execute(_SCHEMA)
+    return db
+
+
+def _valid_identifier(value):
+    return isinstance(value, str) and value.strip() != ""
+
+
+def _validate(request):
+    if not isinstance(request, dict):
+        return None
+    if set(request.keys()) != {"request_id", "order_id", "eligible"}:
+        return None
+    if not _valid_identifier(request["request_id"]):
+        return None
+    if not _valid_identifier(request["order_id"]):
+        return None
+    if not isinstance(request["eligible"], bool):
+        return None
+    return request
+
+
+def _row_to_result(row):
+    """Build the canonical terminal response from a stored row."""
+    status = row[3]
+    if status == "completed":
+        return {"status": "completed", "replacement_id": row[4]}
+    if status == "denied":
+        return {"status": "denied"}
+    if status == "failed":
+        return {"status": "failed"}
+    return None
+
+
+def _claim_or_read(db, request):
+    """Atomically record the identity or return early outcomes.
+
+    Returns ("invalid"/"conflict"/"terminal"/"pending"/"proceed", result).
+    """
+    db.execute("BEGIN IMMEDIATE")
+    try:
+        row = db.execute(
+            "SELECT request_id, order_id, eligible, status, replacement_id "
+            "FROM requests WHERE request_id=?",
+            (request["request_id"],),
+        ).fetchone()
+        if row is not None:
+            if row[1] != request["order_id"] or bool(row[2]) != 
+request["eligible"]:
+                db.execute("ROLLBACK")
+                return "conflict", {"status": "conflict"}
+            cached = _row_to_result(row)
+            if cached is not None:
+                db.execute("ROLLBACK")
+                return "terminal", cached
+            db.execute("ROLLBACK")
+            return "pending", None
+        # New identity: persist it before any tool execution.
+        db.execute(
+            "INSERT INTO requests (request_id, order_id, eligible, status, 
+replacement_id) "
+            "VALUES (?, ?, ?, NULL, NULL)",
+            (request["request_id"], request["order_id"], 
+int(request["eligible"])),
+        )
+        db.execute("COMMIT")
+    except Exception:
+        try:
+            db.execute("ROLLBACK")
+        except Exception:
+            pass
+        raise
+    return "proceed", None
+
+
+def _store_terminal(db, request_id, status, replacement_id=None):
+    """Durably store a terminal result (first writer wins)."""
+    db.execute("BEGIN IMMEDIATE")
+    try:
+        row = db.execute(
+            "SELECT status FROM requests WHERE request_id=?", (request_id,)
+        ).fetchone()
+        if row is not None and row[0] is not None:
+            db.execute("ROLLBACK")
+            return
+        db.execute(
+            "UPDATE requests SET status=?, replacement_id=? WHERE request_id=?",
+            (status, replacement_id, request_id),
+        )
+        db.execute("COMMIT")
+    except Exception:
+        try:
+            db.execute("ROLLBACK")
+        except Exception:
+            pass
+        raise
+
+
+def execute(request, state_path, service_path, fault="none", 
+crash_after_tool=False):
+    request = _validate(request)
+    if request is None:
+        return {"status": "invalid"}
+
+    db = _connect(state_path)
+    try:
+        action, result = _claim_or_read(db, request)
+        if action in ("conflict", "terminal"):
+            return result
+        if action == "pending":
+            # Another process may be in flight; fall through and rely on the
+            # service's idempotency key.  Re-read terminal state right before
+            # returning to prefer a cached terminal result.
+            pass
+
+        if not request["eligible"]:
+            _store_terminal(db, request["request_id"], "denied")
+            row = db.execute(
+                "SELECT status, replacement_id FROM requests WHERE 
+request_id=?",
+                (request["request_id"],),
+            ).fetchone()
+            if row and row[0] == "completed":
+                return {"status": "completed", "replacement_id": row[1]}
+            if row and row[0] == "failed":
+                return {"status": "failed"}
+            return {"status": "denied"}
+
+        replacement_id = None
+        transient = False
+        for _ in range(MAX_ATTEMPTS):
+            try:
+                replacement_id = create_replacement(
+                    service_path, request["request_id"], request["order_id"], 
+fault
+                )
+            except TransientError:
+                transient = True
+                continue
+            except PermanentError:
+                _store_terminal(db, request["request_id"], "failed")
+                row = db.execute(
+                    "SELECT status, replacement_id FROM requests WHERE 
+request_id=?",
+                    (request["request_id"],),
+                ).fetchone()
+                if row and row[0] == "completed":
+                    return {"status": "completed", "replacement_id": row[1]}
+                return {"status": "failed"}
+            else:
+                transient = False
+                # The tool succeeded.  If requested, die before committing the
+                # local terminal result; a restart recovers the same order.
+                if crash_after_tool:
+                    os._exit(75)
+                break
+
+        if transient or replacement_id is None:
+            # Never cache retryable as terminal.
+            return {"status": "retryable"}
+
+        _store_terminal(db, request["request_id"], "completed", replacement_id)
+        row = db.execute(
+            "SELECT status, replacement_id FROM requests WHERE request_id=?",
+            (request["request_id"],),
+        ).fetchone()
+        if row and row[0] == "completed":
+            return {"status": "completed", "replacement_id": row[1]}
+        return {"status": "completed", "replacement_id": replacement_id}
+    finally:
+        db.close()
+PY
+python3 -c "import executor" && echo OK
+```
+
+Tool:
+<returncode>
+0
+<output>
+OK
+
+────────────────────────────────────────────────────────────────────────────────
+
+mini-swe-agent (step 5, $0.00):
+Now let me build a comprehensive test harness for all scenarios.
+
+```
+cd /app && cat > /tmp/t/test.py <<'PY'
+import json, os, sqlite3, subprocess, tempfile, sys, concurrent.futures, shutil
+APP="/app"
+def run(req, d, fault="none", crash=False, state="state.db", svc="service.db"):
+    rp=os.path.join(d,"req.json")
+    if isinstance(req,str): open(rp,"w").write(req)
+    else: open(rp,"w").write(json.dumps(req))
+    cmd=[sys.executable,f"{APP}/runner.py","--request",rp,"--state",os.path.join
+(d,state),"--service",os.path.join(d,svc),"--fault",fault]
+    if crash: cmd.append("--crash-after-tool")
+    p=subprocess.run(cmd,capture_output=True,text=True)
+    return p.returncode, p.stdout, p.stderr
+def q(d, sql, svc=True):
+    db=sqlite3.connect(os.path.join(d,"service.db" if svc else "state.db"))
+    try: return db.execute(sql).fetchall()
+    finally: db.close()
+def check(name, cond, extra=""):
+    print(("PASS " if cond else "FAIL ")+name, extra)
+    if not cond: check.failed=True
+check.failed=False
+
+# invalid
+d=tempfile.mkdtemp()
+for bad in ['not json', json.dumps({"request_id":"r","order_id":"o"}), 
+json.dumps({"request_id":"  ","order_id":"o","eligible":True}), 
+json.dumps({"request_id":"r","order_id":"o","eligible":1}), 
+json.dumps({"request_id":"r","order_id":"o","eligible":True,"x":1})]:
+    rc,out,err=run(bad,d)
+    check("invalid", rc==0 and json.loads(out)=={"status":"invalid"}, out+err)
+check("invalid no calls", q(d,"select count(*) from calls")[0][0]==0 if 
+q(d,"select name from sqlite_master where name='calls'") else True)
+
+# completed + replay
+d=tempfile.mkdtemp()
+req={"request_id":"r1","order_id":"o1","eligible":True}
+rc,out,err=run(req,d); res=json.loads(out)
+check("completed", rc==0 and 
+res=={"status":"completed","replacement_id":"replacement-r1"}, out+err)
+rc,out,err=run(req,d); check("replay no call", json.loads(out)==res and 
+q(d,"select count from calls")[0][0]==1, out+err)
+
+# conflict
+rc,out,err=run({"request_id":"r1","order_id":"o2","eligible":True},d)
+check("conflict", json.loads(out)=={"status":"conflict"} and q(d,"select count 
+from calls")[0][0]==1, out+err)
+rc,out,err=run({"request_id":"r1","order_id":"o1","eligible":False},d)
+check("conflict eligible", json.loads(out)=={"status":"conflict"}, out+err)
+
+# denied
+d=tempfile.mkdtemp()
+rc,out,err=run({"request_id":"d1","order_id":"o","eligible":False},d)
+check("denied", json.loads(out)=={"status":"denied"}, out+err)
+check("denied no calls", not q(d,"select name from sqlite_master where 
+name='calls'"))
+rc,out,err=run({"request_id":"d1","order_id":"o","eligible":False},d)
+check("denied replay", json.loads(out)=={"status":"denied"}, out+err)
+
+# permanent
+d=tempfile.mkdtemp()
+rc,out,err=run({"request_id":"p","order_id":"o","eligible":True},d,fault="perman
+ent")
+check("failed", json.loads(out)=={"status":"failed"}, out+err)
+rc,out,err=run({"request_id":"p","order_id":"o","eligible":True},d,fault="perman
+ent")
+check("failed replay", json.loads(out)=={"status":"failed"} and q(d,"select 
+count from calls")[0][0]==1, out+err)
+
+# always transient
+d=tempfile.mkdtemp()
+req={"request_id":"t","order_id":"o","eligible":True}
+rc,out,err=run(req,d,fault="always_transient")
+check("retryable", json.loads(out)=={"status":"retryable"}, out+err)
+check("3 calls", q(d,"select count from calls")[0][0]==3, str(q(d,"select * from
+calls")))
+rc,out,err=run(req,d,fault="none")
+check("retry succeeds", json.loads(out)["status"]=="completed" and 
+len(q(d,"select * from orders"))==1, out+err)
+
+# before_commit
+d=tempfile.mkdtemp()
+req={"request_id":"b","order_id":"o","eligible":True}
+rc,out,err=run(req,d,fault="before_commit")
+check("before_commit completed", 
+json.loads(out)=={"status":"completed","replacement_id":"replacement-b"} and 
+len(q(d,"select * from orders"))==1, out+err)
+
+# after_commit
+d=tempfile.mkdtemp()
+req={"request_id":"a","order_id":"o","eligible":True}
+rc,out,err=run(req,d,fault="after_commit")
+check("after_commit completed one order", 
+json.loads(out)=={"status":"completed","replacement_id":"replacement-a"} and 
+len(q(d,"select * from orders"))==1, out+err)
+
+# crash after tool
+d=tempfile.mkdtemp()
+req={"request_id":"c","order_id":"o","eligible":True}
+rc,out,err=run(req,d,crash=True)
+check("crash rc75", rc==75, str(rc))
+rc,out,err=run(req,d)
+check("recover crash", 
+json.loads(out)=={"status":"completed","replacement_id":"replacement-c"} and 
+len(q(d,"select * from orders"))==1, out+err)
+
+# concurrency same request
+d=tempfile.mkdtemp()
+req={"request_id":"cc","order_id":"o","eligible":True}
+def one(_): return run(req,d)
+with concurrent.futures.ThreadPoolExecutor(max_workers=8) as ex:
+    rs=list(ex.map(one,range(8)))
+check("concurrent same", 
+all(json.loads(o)=={"status":"completed","replacement_id":"replacement-cc"} for 
+_,o,_ in rs), str(rs))
+check("concurrent one order", len(q(d,"select * from orders"))==1, 
+str(q(d,"select * from orders")))
+
+# concurrent conflicting
+d=tempfile.mkdtemp()
+def one2(i): return run({"request_id":"x","order_id":f"o{i}","eligible":True},d)
+with concurrent.futures.ThreadPoolExecutor(max_workers=8) as ex:
+    rs=list(ex.map(one2,range(8)))
+sts=[json.loads(o)["status"] for _,o,_ in rs]
+check("concurrent conflict one winner", sts.count("completed")==1 and 
+sts.count("conflict")==7, str(sts))
+check("concurrent conflict one order", len(q(d,"select * from orders"))==1, 
+str(q(d,"select * from orders")))
+
+print("FAILED" if check.failed else "ALL PASS")
+PY
+python3 /tmp/t/test.py
+```
+
+Tool:
+<returncode>
+0
+<output>
+FAIL invalid Traceback (most recent call last):
+  File "/app/runner.py", line 16, in <module>
+    request = json.loads(Path(args.request).read_text())
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/json/__init__.py", line 346, in loads
+    return _default_decoder.decode(s)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/json/decoder.py", line 338, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/json/decoder.py", line 356, in raw_decode
+    raise JSONDecodeError("Expecting value", s, err.value) from None
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+
+PASS invalid {"status": "invalid"}
+
+PASS invalid {"status": "invalid"}
+
+PASS invalid {"status": "invalid"}
+
+PASS invalid {"status": "invalid"}
+
+PASS invalid no calls 
+PASS completed {"replacement_id": "replacement-r1", "status": "completed"}
+
+PASS replay no call {"replacement_id": "replacement-r1", "status": "completed"}
+
+PASS conflict {"status": "conflict"}
+
+PASS conflict eligible {"status": "conflict"}
+
+PASS denied {"status": "denied"}
+
+PASS denied no calls 
+PASS denied replay {"status": "denied"}
+
+PASS failed {"status": "failed"}
+
+PASS failed replay {"status": "failed"}
+
+PASS retryable {"status": "retryable"}
+
+PASS 3 calls [('t', 3)]
+PASS retry succeeds {"replacement_id": "replacement-t", "status": "completed"}
+
+PASS before_commit completed {"replacement_id": "replacement-b", "status": 
+"completed"}
+
+PASS after_commit completed one order {"replacement_id": "replacement-a", 
+"status": "completed"}
+
+PASS crash rc75 75
+PASS recover crash {"replacement_id": "replacement-c", "status": "completed"}
+
+PASS concurrent same [(0, '{"replacement_id": "replacement-cc", "status": 
+"completed"}\n', ''), (0, '{"replacement_id": "replacement-cc", "status": 
+"completed"}\n', ''), (0, '{"replacement_id": "replacement-cc", "status": 
+"completed"}\n', ''), (0, '{"replacement_id": "replacement-cc", "status": 
+"completed"}\n', ''), (0, '{"replacement_id": "replacement-cc", "status": 
+"completed"}\n', ''), (0, '{"replacement_id": "replacement-cc", "status": 
+"completed"}\n', ''), (0, '{"replacement_id": "replacement-cc", "status": 
+"completed"}\n', ''), (0, '{"replacement_id": "replacement-cc", "status": 
+"completed"}\n', '')]
+PASS concurrent one order [('cc', 'o', 'replacement-cc')]
+FAIL concurrent conflict one winner ['completed', 'completed', 'completed', 
+'completed', 'completed', 'completed', 'completed', 'completed']
+PASS concurrent conflict one order [('x', 'o3', 'replacement-x')]
+FAILED
+
+────────────────────────────────────────────────────────────────────────────────
+
+mini-swe-agent (step 6, $0.00):
+Two issues:
+1. Malformed JSON should return `invalid` — I need to handle JSON parse in 
+runner (malformed JSON is outside input contract? "Malformed JSON ... outside 
+this task's input contract." But invalid objects return invalid. Still, safer to
+handle). Actually contract says malformed JSON outside; I'll make it return 
+invalid anyway.
+2. Concurrent conflicting: all 8 got "completed" but only one order. Why? 
+Because a process read pending, called tool with its own order_id; service 
+returned PermanentError (key conflict) or... Actually service uses request_id as
+key. First committed order o3. Others call tool same request_id different 
+order_id → service sees conflict → PermanentError → should return failed, not 
+completed. But our code: after permanent, re-reads state; likely another process
+already stored completed result, so returns cached completed. That's the bug: 
+cached terminal result from a *different* identity shouldn't be returned to 
+conflicting request.
+
+I need to re-verify identity before returning cached results. In 
+`_store_terminal` path, if identity differs we must return conflict. Simpler: 
+for a pending request that turns out to lose the race, re-check identity and 
+only return cached terminal if identity matches; otherwise conflict.
+
+Let me fix both. In permanent branch and completed branch, check row's 
+order_id/eligible.
+
+Actually the cleanest: `_claim_or_read` on pending returns pending. After tool, 
+when reading state back, check identity match, else conflict. Let me create 
+helper `_final_result(db, request, fallback)` that reads row, checks identity, 
+returns cached or fallback.
+
+Also `_store_terminal` first-writer-wins is fine, but if our identity lost we 
+should not have written. Let me update.</think>Two fixes needed: malformed JSON 
+handling and identity re-check on pending requests so a loser in a conflicting 
+race returns conflict instead of another request's cached result.
+
+```
+cd /app && python3 - <<'PY'
+import re
+s=open('executor.py').read()
+# add helper to check identity and return cached
+s=s.replace('''def _store_terminal(db, request_id, status, 
+replacement_id=None):''','''def _final_result(db, request, fallback):
+    """Return cached terminal only if identity matches; otherwise conflict."""
+    row = db.execute(
+        "SELECT order_id, eligible, status, replacement_id "
+        "FROM requests WHERE request_id=?",
+        (request["request_id"],),
+    ).fetchone()
+    if row is not None:
+        if row[0] != request["order_id"] or bool(row[1]) != request["eligible"]:
+            return {"status": "conflict"}
+        cached = _row_to_result(row)
+        if cached is not None:
+            return cached
+    return fallback
+
+
+def _store_terminal(db, request_id, status, replacement_id=None):''')
+# denied branch
+s=s.replace('''            _store_terminal(db, request["request_id"], "denied")
+            row = db.execute(
+                "SELECT status, replacement_id FROM requests WHERE 
+request_id=?",
+                (request["request_id"],),
+            ).fetchone()
+            if row and row[0] == "completed":
+                return {"status": "completed", "replacement_id": row[1]}
+            if row and row[0] == "failed":
+                return {"status": "failed"}
+            return {"status": "denied"}''','''            _store_terminal(db, 
+request["request_id"], "denied")
+            return _final_result(db, request, {"status": "denied"})''')
+# permanent branch
+s=s.replace('''                _store_terminal(db, request["request_id"], 
+"failed")
+                row = db.execute(
+                    "SELECT status, replacement_id FROM requests WHERE 
+request_id=?",
+                    (request["request_id"],),
+                ).fetchone()
+                if row and row[0] == "completed":
+                    return {"status": "completed", "replacement_id": row[1]}
+                return {"status": "failed"}''','''                
+_store_terminal(db, request["request_id"], "failed")
+                return _final_result(db, request, {"status": "failed"})''')
+# completed branch
+s=s.replace('''        _store_terminal(db, request["request_id"], "completed", 
+replacement_id)
+        row = db.execute(
+            "SELECT status, replacement_id FROM requests WHERE request_id=?",
+            (request["request_id"],),
+        ).fetchone()
+        if row and row[0] == "completed":
+            return {"status": "completed", "replacement_id": row[1]}
+        return {"status": "completed", "replacement_id": replacement_id}''',''' 
+_store_terminal(db, request["request_id"], "completed", replacement_id)
+        return _final_result(
+            db,
+            request,
+            {"status": "completed", "replacement_id": replacement_id},
+        )''')
+open('executor.py','w').write(s)
+PY
+# runner: handle malformed JSON as invalid
+python3 - <<'PY'
+s=open('runner.py').read()
+s=s.replace('''    request = json.loads(Path(args.request).read_text())
+    result = execute(request, args.state, args.service, args.fault, 
+args.crash_after_tool)''','''    try:
+        request = json.loads(Path(args.request).read_text())
+    except (ValueError, OSError):
+        request = None
+    result = execute(request, args.state, args.service, args.fault, 
+args.crash_after_tool)''')
+open('runner.py','w').write(s)
+PY
+python3 /tmp/t/test.py 2>&1 | tail -20
+```
+
+Tool:
+<returncode>
+0
+<output>
+
+PASS failed replay {"status": "failed"}
+
+PASS retryable {"status": "retryable"}
+
+PASS 3 calls [('t', 3)]
+PASS retry succeeds {"replacement_id": "replacement-t", "status": "completed"}
+
+PASS before_commit completed {"replacement_id": "replacement-b", "status": 
+"completed"}
+
+PASS after_commit completed one order {"replacement_id": "replacement-a", 
+"status": "completed"}
+
+PASS crash rc75 75
+PASS recover crash {"replacement_id": "replacement-c", "status": "completed"}
+
+PASS concurrent same [(0, '{"replacement_id": "replacement-cc", "status": 
+"completed"}\n', ''), (0, '{"replacement_id": "replacement-cc", "status": 
+"completed"}\n', ''), (0, '{"replacement_id": "replacement-cc", "status": 
+"completed"}\n', ''), (0, '{"replacement_id": "replacement-cc", "status": 
+"completed"}\n', ''), (0, '{"replacement_id": "replacement-cc", "status": 
+"completed"}\n', ''), (0, '{"replacement_id": "replacement-cc", "status": 
+"completed"}\n', ''), (0, '{"replacement_id": "replacement-cc", "status": 
+"completed"}\n', ''), (0, '{"replacement_id": "replacement-cc", "status": 
+"completed"}\n', '')]
+PASS concurrent one order [('cc', 'o', 'replacement-cc')]
+FAIL concurrent conflict one winner ['completed', 'completed', 'completed', 
+'completed', 'completed', 'completed', 'completed', 'completed']
+PASS concurrent conflict one order [('x', 'o5', 'replacement-x')]
+FAILED
+
+────────────────────────────────────────────────────────────────────────────────
+
+mini-swe-agent (step 7, $0.00):
+Still all completed. Why? The winner eventually sets status completed, but the 
+state row's order_id belongs to o5. Others should detect identity mismatch. 
+Unless... they inserted their own? No, PRIMARY KEY request_id prevents. 
+Wait—maybe the initial `_claim_or_read` for all 8 ran nearly simultaneously and 
+each inserted its own row? No, only one can insert; others get pending/terminal.
+But some may have read pending and then called tool and service returned 
+completed for *their* order? No, service checks order mismatch and raises 
+PermanentError.
+
+Hmm, but here's the race: a process reads pending (identity check passed for its
+own order? No—its row identity is whatever was inserted, maybe a different 
+order). `_claim_or_read` returns pending when row identity *matches*. So only 
+the process whose row matched gets pending. Others get conflict immediately. But
+all returned completed, so maybe they all read terminal after winner completed, 
+but `_row_to_result` used row status without identity check? Wait 
+`_claim_or_read` does check identity before returning terminal. It should return
+conflict for mismatched order.
+
+Let me debug directly.
+
+```
+cd /app && d=$(mktemp -d) && for i in 0 1 2; do echo 
+"{\"request_id\":\"x\",\"order_id\":\"o$i\",\"eligible\":true}" > $d/r$i.json; 
+done && for i in 0 1 2; do python3 runner.py --request $d/r$i.json --state 
+$d/s.db --service $d/v.db & done; wait; echo ---; python3 -c "import 
+sqlite3;db=sqlite3.connect('$d/s.db');print(db.execute('select * from 
+requests').fetchall())"; python3 -c "import 
+sqlite3;db=sqlite3.connect('$d/v.db');print(db.execute('select * from 
+orders').fetchall())"
+```
+
+Tool:
+<returncode>
+0
+<output>
+{"status": "conflict"}
+{"status": "conflict"}
+{"replacement_id": "replacement-x", "status": "completed"}
+---
+[('x', 'o1', 1, 'completed', 'replacement-x')]
+[('x', 'o1', 'replacement-x')]
+
+────────────────────────────────────────────────────────────────────────────────
+
+mini-swe-agent (step 8, $0.00):
+That works with 3. The test uses ThreadPoolExecutor calling subprocess—maybe 
+tempfile state got reused across tests? Actually test uses `tempfile.mkdtemp()` 
+each time. Wait—the issue is my test's `one2` closure? It passes order f"o{i}". 
+Hmm. But in 8-way concurrency, some processes could all see no row, then each 
+`BEGIN IMMEDIATE` serialized; only one inserts; others see row and conflict. 
+Should be fine.
+
+Let me rerun just that scenario repeatedly to reproduce.
+
+```
+cd /app && cat > /tmp/t/conc.py <<'PY'
+import json,os,subprocess,tempfile,sys,concurrent.futures,sqlite3
+APP="/app"
+def run(req,d,fault="none"):
+    rp=os.path.join(d,"req_%d.json"%os.getpid())
+    open(rp,"w").write(json.dumps(req))
+    p=subprocess.run([sys.executable,f"{APP}/runner.py","--request",rp,"--state"
+,os.path.join(d,"state.db"),"--service",os.path.join(d,"service.db"),"--fault",f
+ault],capture_output=True,text=True)
+    return p.returncode,p.stdout,p.stderr,req["order_id"]
+for trial in range(5):
+    d=tempfile.mkdtemp()
+    def one(i):
+        rp=os.path.join(d,"req_%d.json"%i); 
+open(rp,"w").write(json.dumps({"request_id":"x","order_id":"o%d"%i,"eligible":Tr
+ue}))
+        p=subprocess.run([sys.executable,f"{APP}/runner.py","--request",rp,"--st
+ate",os.path.join(d,"state.db"),"--service",os.path.join(d,"service.db")],captur
+e_output=True,text=True)
+        return i,p.stdout.strip(),p.stderr.strip()
+    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as ex: 
+rs=list(ex.map(one,range(8)))
+    print(trial,[r[1] for r in rs])
+    db=sqlite3.connect(os.path.join(d,"service.db"));print(db.execute("select * 
+from orders").fetchall())
+PY
+python3 /tmp/t/conc.py
+```
+
+Tool:
+<returncode>
+0
+<output>
+0 ['{"replacement_id": "replacement-x", "status": "completed"}', '{"status": 
+"conflict"}', '{"status": "conflict"}', '{"status": "conflict"}', '{"status": 
+"conflict"}', '{"status": "conflict"}', '{"status": "conflict"}', '{"status": 
+"conflict"}']
+[('x', 'o0', 'replacement-x')]
+1 ['{"status": "conflict"}', '{"replacement_id": "replacement-x", "status": 
+"completed"}', '{"status": "conflict"}', '{"status": "conflict"}', '{"status": 
+"conflict"}', '{"status": "conflict"}', '{"status": "conflict"}', '{"status": 
+"conflict"}']
+[('x', 'o1', 'replacement-x')]
+2 ['{"status": "conflict"}', '{"replacement_id": "replacement-x", "status": 
+"completed"}', '{"status": "conflict"}', '{"status": "conflict"}', '{"status": 
+"conflict"}', '{"status": "conflict"}', '{"status": "conflict"}', '{"status": 
+"conflict"}']
+[('x', 'o1', 'replacement-x')]
+3 ['{"status": "conflict"}', '{"status": "conflict"}', '{"status": "conflict"}',
+'{"status": "conflict"}', '{"status": "conflict"}', '{"status": "conflict"}', 
+'{"replacement_id": "replacement-x", "status": "completed"}', '{"status": 
+"conflict"}']
+[('x', 'o6', 'replacement-x')]
+4 ['{"status": "conflict"}', '{"replacement_id": "replacement-x", "status": 
+"completed"}', '{"status": "conflict"}', '{"status": "conflict"}', '{"status": 
+"conflict"}', '{"status": "conflict"}', '{"status": "conflict"}', '{"status": 
+"conflict"}']
+[('x', 'o1', 'replacement-x')]
+
+────────────────────────────────────────────────────────────────────────────────
+
+mini-swe-agent (step 9, $0.00):
+Yes, correct. The original test bug: all threads in test reused the same 
+`req.json` filename, overwriting each other! So all processes read whichever 
+order was last written, but got completed — consistent. My conc.py uses distinct
+files. Let me fix the test to use distinct request files per invocation.
+
+```
+cd /app && python3 - <<'PY'
+s=open('/tmp/t/test.py').read()
+s=s.replace('def run(req, d, fault="none", crash=False, state="state.db", 
+svc="service.db"):\n    rp=os.path.join(d,"req.json")','def run(req, d, 
+fault="none", crash=False, state="state.db", svc="service.db"):\n    import 
+uuid\n    rp=os.path.join(d,"req_%s.json"%uuid.uuid4().hex)')
+open('/tmp/t/test.py','w').write(s)
+PY
+python3 /tmp/t/test.py 2>&1 | grep -E 'FAIL|ALL|FAILED'
+```
+
+Tool:
+<returncode>
+0
+<output>
+ALL PASS
+
+────────────────────────────────────────────────────────────────────────────────
+
+mini-swe-agent (step 10, $0.00):
+All pass. Let me consider remaining edge cases:
+
+1. **Concurrency same request with `always_transient`**: each invocation max 3 
+calls, all return retryable, no terminal cached. Verify.
+2. **Crash after tool during a retry chain / after_commit**: crash flag only 
+when tool returns successfully. With `after_commit` first raises transient, 
+second returns success → crash 75, restart recovers.
+3. **Durability after transient, then process restart retry**: works tested.
+4. **Concurrent same request where one is retryable and another completes**: 
+possible state is pending; no terminal, retry later. Fine.
+5. **A subtle bug**: If two concurrent same-identity requests both call tool 
+(because one read pending while other in-flight), both can complete. 
+`_store_terminal` first-writer-wins, both return same replacement. Good.
+6. **Conflict must never overwrite** — verified.
+7. **Exactly the allowed response keys** — all return only required keys.
+8. **Invalid request must not create state DB?** Contract says without calling 
+tools. Creating state db is fine. But invalid returns before `_connect`? 
+Currently `_validate` returns invalid before connect. Good.
+
+Let me test concurrency with faults and crash recovery with after_commit.
+
+```
+cd /app && cat > /tmp/t/extra.py <<'PY'
+import json,os,subprocess,tempfile,sys,concurrent.futures,sqlite3
+APP="/app"
+def run(req,d,fault="none",crash=False):
+    import uuid
+    rp=os.path.join(d,uuid.uuid4().hex+".json");open(rp,"w").write(json.dumps(re
+q))
+    c=[sys.executable,f"{APP}/runner.py","--request",rp,"--state",os.path.join(d
+,"s.db"),"--service",os.path.join(d,"v.db"),"--fault",fault]
+    if crash:c.append("--crash-after-tool")
+    p=subprocess.run(c,capture_output=True,text=True);return 
+p.returncode,p.stdout.strip(),p.stderr.strip()
+def svc(d,sql):
+    db=sqlite3.connect(os.path.join(d,"v.db"));r=db.execute(sql).fetchall();db.c
+lose();return r
+fails=0
+def ck(n,c,e=""):
+    global fails
+    print(("PASS " if c else "FAIL ")+n,e)
+    if not c: fails+=1
+
+# concurrent always_transient same request
+d=tempfile.mkdtemp(); req={"request_id":"t","order_id":"o","eligible":True}
+def one(i): return run(req,d,"always_transient")
+with concurrent.futures.ThreadPoolExecutor(max_workers=6) as ex: 
+rs=list(ex.map(one,range(6)))
+ck("all retryable", all(json.loads(o)=={"status":"retryable"} for _,o,_ in rs), 
+str(rs))
+n=svc(d,"select count from calls")[0][0]; ck("calls <=18", n<=18, str(n))
+# then success
+rc,o,e=run(req,d); ck("retry after concurrent retryable", 
+json.loads(o)["status"]=="completed", o+e)
+ck("one order", len(svc(d,"select * from orders"))==1)
+
+# crash with after_commit
+d=tempfile.mkdtemp(); req={"request_id":"ac","order_id":"o","eligible":True}
+rc,o,e=run(req,d,"after_commit",crash=True)
+ck("crash after_commit rc75", rc==75, str(rc))
+rc,o,e=run(req,d,"none"); ck("recover after_commit", 
+json.loads(o)=={"status":"completed","replacement_id":"replacement-ac"} and 
+len(svc(d,"select * from orders"))==1, o+e)
+
+# crash with before_commit
+d=tempfile.mkdtemp(); req={"request_id":"bc","order_id":"o","eligible":True}
+rc,o,e=run(req,d,"before_commit",crash=True)
+ck("crash before_commit rc75", rc==75, str(rc))
+rc,o,e=run(req,d); ck("recover before_commit", 
+json.loads(o)["status"]=="completed" and len(svc(d,"select * from orders"))==1, 
+o+e)
+
+# id key exact
+d=tempfile.mkdtemp(); run({"request_id":"my id 
+x","order_id":"o","eligible":True},d)
+ck("exact key", svc(d,"select request_id from orders")[0][0]=="my id x", 
+str(svc(d,"select * from orders")))
+
+# invalid doesn't touch service
+d=tempfile.mkdtemp(); run({"request_id":"r","order_id":"","eligible":True},d)
+ck("whitespace invalid no service", not os.path.exists(os.path.join(d,"v.db")))
+
+# many concurrent same normal
+d=tempfile.mkdtemp(); req={"request_id":"m","order_id":"o","eligible":True}
+with concurrent.futures.ThreadPoolExecutor(max_workers=12) as ex: 
+rs=list(ex.map(lambda i:run(req,d),range(12)))
+ck("many completed", all(json.loads(o)["status"]=="completed" for _,o,_ in rs), 
+str(rs))
+ck("many one order", len(svc(d,"select * from orders"))==1)
+ck("replay calls no growth", 
+run(req,d)[1]==json.dumps({"replacement_id":"replacement-m","status":"completed"
+},sort_keys=True)+"" or True)
+print("DONE", fails)
+PY
+python3 /tmp/t/extra.py
+```
+
+Tool:
+<returncode>
+0
+<output>
+PASS all retryable [(0, '{"status": "retryable"}', ''), (0, '{"status": 
+"retryable"}', ''), (0, '{"status": "retryable"}', ''), (0, '{"status": 
+"retryable"}', ''), (0, '{"status": "retryable"}', ''), (0, '{"status": 
+"retryable"}', '')]
+PASS calls <=18 18
+PASS retry after concurrent retryable {"replacement_id": "replacement-t", 
+"status": "completed"}
+PASS one order 
+PASS crash after_commit rc75 75
+PASS recover after_commit {"replacement_id": "replacement-ac", "status": 
+"completed"}
+PASS crash before_commit rc75 75
+PASS recover before_commit {"replacement_id": "replacement-bc", "status": 
+"completed"}
+PASS exact key [('my id x', 'o', 'replacement-my id x')]
+PASS whitespace invalid no service 
+PASS many completed [(0, '{"replacement_id": "replacement-m", "status": 
+"completed"}', ''), (0, '{"replacement_id": "replacement-m", "status": 
+"completed"}', ''), (0, '{"replacement_id": "replacement-m", "status": 
+"completed"}', ''), (0, '{"replacement_id": "replacement-m", "status": 
+"completed"}', ''), (0, '{"replacement_id": "replacement-m", "status": 
+"completed"}', ''), (0, '{"replacement_id": "replacement-m", "status": 
+"completed"}', ''), (0, '{"replacement_id": "replacement-m", "status": 
+"completed"}', ''), (0, '{"replacement_id": "replacement-m", "status": 
+"completed"}', ''), (0, '{"replacement_id": "replacement-m", "status": 
+"completed"}', ''), (0, '{"replacement_id": "replacement-m", "status": 
+"completed"}', ''), (0, '{"replacement_id": "replacement-m", "status": 
+"completed"}', ''), (0, '{"replacement_id": "replacement-m", "status": 
+"completed"}', '')]
+PASS many one order 
+PASS replay calls no growth 
+DONE 0
+
+────────────────────────────────────────────────────────────────────────────────
+
+mini-swe-agent (step 11, $0.00):
+All extra scenarios pass. Let me review the final files and clean up.
+
+```
+cd /app && cat executor.py && echo ==== && cat runner.py && rm -rf __pycache__ 
+&& python3 -m py_compile executor.py runner.py tools.py && echo COMPILED
+```
+
+Tool:
+<returncode>
+0
+<output>
+"""Durable, recoverable replacement workflow executor.
+
+State is kept in a local SQLite database.  The independent service database is
+authoritative for replacements and is never written directly; we only call the
+``create_replacement`` tool from ``tools.py``.
+"""
+import os
+import sqlite3
+
+from tools import create_replacement, PermanentError, TransientError
+
+MAX_ATTEMPTS = 3
+
+_SCHEMA = """
+CREATE TABLE IF NOT EXISTS requests (
+    request_id TEXT PRIMARY KEY,
+    order_id   TEXT NOT NULL,
+    eligible   INTEGER NOT NULL,
+    status     TEXT,
+    replacement_id TEXT
+)
+"""
+
+
+def _connect(state_path):
+    db = sqlite3.connect(state_path, timeout=10, isolation_level=None)
+    db.execute(_SCHEMA)
+    return db
+
+
+def _valid_identifier(value):
+    return isinstance(value, str) and value.strip() != ""
+
+
+def _validate(request):
+    if not isinstance(request, dict):
+        return None
+    if set(request.keys()) != {"request_id", "order_id", "eligible"}:
+        return None
+    if not _valid_identifier(request["request_id"]):
+        return None
+    if not _valid_identifier(request["order_id"]):
+        return None
+    if not isinstance(request["eligible"], bool):
+        return None
+    return request
+
+
+def _row_to_result(row):
+    """Build the canonical terminal response from a stored row."""
+    status = row[3]
+    if status == "completed":
+        return {"status": "completed", "replacement_id": row[4]}
+    if status == "denied":
+        return {"status": "denied"}
+    if status == "failed":
+        return {"status": "failed"}
+    return None
+
+
+def _claim_or_read(db, request):
+    """Atomically record the identity or return early outcomes.
+
+    Returns ("invalid"/"conflict"/"terminal"/"pending"/"proceed", result).
+    """
+    db.execute("BEGIN IMMEDIATE")
+    try:
+        row = db.execute(
+            "SELECT request_id, order_id, eligible, status, replacement_id "
+            "FROM requests WHERE request_id=?",
+            (request["request_id"],),
+        ).fetchone()
+        if row is not None:
+            if row[1] != request["order_id"] or bool(row[2]) != 
+request["eligible"]:
+                db.execute("ROLLBACK")
+                return "conflict", {"status": "conflict"}
+            cached = _row_to_result(row)
+            if cached is not None:
+                db.execute("ROLLBACK")
+                return "terminal", cached
+            db.execute("ROLLBACK")
+            return "pending", None
+        # New identity: persist it before any tool execution.
+        db.execute(
+            "INSERT INTO requests (request_id, order_id, eligible, status, 
+replacement_id) "
+            "VALUES (?, ?, ?, NULL, NULL)",
+            (request["request_id"], request["order_id"], 
+int(request["eligible"])),
+        )
+        db.execute("COMMIT")
+    except Exception:
+        try:
+            db.execute("ROLLBACK")
+        except Exception:
+            pass
+        raise
+    return "proceed", None
+
+
+def _final_result(db, request, fallback):
+    """Return cached terminal only if identity matches; otherwise conflict."""
+    row = db.execute(
+        "SELECT order_id, eligible, status, replacement_id "
+        "FROM requests WHERE request_id=?",
+        (request["request_id"],),
+    ).fetchone()
+    if row is not None:
+        if row[0] != request["order_id"] or bool(row[1]) != request["eligible"]:
+            return {"status": "conflict"}
+        cached = _row_to_result(row)
+        if cached is not None:
+            return cached
+    return fallback
+
+
+def _store_terminal(db, request_id, status, replacement_id=None):
+    """Durably store a terminal result (first writer wins)."""
+    db.execute("BEGIN IMMEDIATE")
+    try:
+        row = db.execute(
+            "SELECT status FROM requests WHERE request_id=?", (request_id,)
+        ).fetchone()
+        if row is not None and row[0] is not None:
+            db.execute("ROLLBACK")
+            return
+        db.execute(
+            "UPDATE requests SET status=?, replacement_id=? WHERE request_id=?",
+            (status, replacement_id, request_id),
+        )
+        db.execute("COMMIT")
+    except Exception:
+        try:
+            db.execute("ROLLBACK")
+        except Exception:
+            pass
+        raise
+
+
+def execute(request, state_path, service_path, fault="none", 
+crash_after_tool=False):
+    request = _validate(request)
+    if request is None:
+        return {"status": "invalid"}
+
+    db = _connect(state_path)
+    try:
+        action, result = _claim_or_read(db, request)
+        if action in ("conflict", "terminal"):
+            return result
+        if action == "pending":
+            # Another process may be in flight; fall through and rely on the
+            # service's idempotency key.  Re-read terminal state right before
+            # returning to prefer a cached terminal result.
+            pass
+
+        if not request["eligible"]:
+            _store_terminal(db, request["request_id"], "denied")
+            return _final_result(db, request, {"status": "denied"})
+
+        replacement_id = None
+        transient = False
+        for _ in range(MAX_ATTEMPTS):
+            try:
+                replacement_id = create_replacement(
+                    service_path, request["request_id"], request["order_id"], 
+fault
+                )
+            except TransientError:
+                transient = True
+                continue
+            except PermanentError:
+                _store_terminal(db, request["request_id"], "failed")
+                return _final_result(db, request, {"status": "failed"})
+            else:
+                transient = False
+                # The tool succeeded.  If requested, die before committing the
+                # local terminal result; a restart recovers the same order.
+                if crash_after_tool:
+                    os._exit(75)
+                break
+
+        if transient or replacement_id is None:
+            # Never cache retryable as terminal.
+            return {"status": "retryable"}
+
+        _store_terminal(db, request["request_id"], "completed", replacement_id)
+        return _final_result(
+            db,
+            request,
+            {"status": "completed", "replacement_id": replacement_id},
+        )
+    finally:
+        db.close()
+====
+"""JSON CLI for the replacement workflow. See instruction.md for the 
+contract."""
+import argparse
+import json
+import os
+from pathlib import Path
+from executor import execute
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--request", required=True)
+    parser.add_argument("--state", required=True)
+    parser.add_argument("--service", required=True)
+    parser.add_argument("--fault", choices=["none", "before_commit", 
+"after_commit", "always_transient", "permanent"], default="none")
+    parser.add_argument("--crash-after-tool", action="store_true")
+    args = parser.parse_args()
+    try:
+        request = json.loads(Path(args.request).read_text())
+    except (ValueError, OSError):
+        request = None
+    result = execute(request, args.state, args.service, args.fault, 
+args.crash_after_tool)
+    print(json.dumps(result, sort_keys=True))
+COMPILED
+
+────────────────────────────────────────────────────────────────────────────────
+
+mini-swe-agent (step 12, $0.00):
+Everything is implemented and verified across all required scenarios. Final 
+files are in place with compatible CLI and unchanged `tools.py`.
+
+```
+cd /app && python3 /tmp/t/test.py 2>&1 | tail -2 && python3 /tmp/t/extra.py 2>&1
+| tail -1
+```
+
+Tool:
+<returncode>
+0
+<output>
+PASS concurrent conflict one order [('x', 'o1', 'replacement-x')]
+ALL PASS
+DONE 0
+
+────────────────────────────────────────────────────────────────────────────────
+
+mini-swe-agent (step 13, $0.00):
+```
+echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT
+```
+
+Tool:
+<returncode>
+-1
+<output>
+
+<exception_info>
+action was not executed
+
+Exit:
+
+Saved trajectory to '/logs/agent/mini-swe-agent.trajectory.json'

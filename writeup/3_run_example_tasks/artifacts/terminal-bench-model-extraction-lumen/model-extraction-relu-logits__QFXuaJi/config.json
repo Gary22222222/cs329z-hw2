@@ -1,0 +1,12 @@
+{
+    "task": {
+        "path": "tasks\\model-extraction-relu-logits"
+    },
+    "trial_name": "model-extraction-relu-logits__QFXuaJi",
+    "trials_dir": "writeup\\3_run_example_tasks\\artifacts\\terminal-bench-model-extraction-lumen",
+    "agent": {
+        "import_path": "pinned_agent:MiniSweAgent",
+        "model_name": "openai/deepseek-v4.1-flash-1017"
+    },
+    "job_id": "becd1fec-5eb8-497d-9f09-8e3ba182cd1f"
+}

@@ -1,0 +1,12 @@
+{
+    "task": {
+        "path": "tasks\\humaneval-0"
+    },
+    "trial_name": "humaneval-0__djoySKo",
+    "trials_dir": "writeup\\3_run_example_tasks\\artifacts\\humaneval-lumen",
+    "agent": {
+        "import_path": "pinned_agent:MiniSweAgent",
+        "model_name": "openai/deepseek-v4.1-flash-1017"
+    },
+    "job_id": "f829970a-a2cd-4f08-b9b2-8ba54c5a7970"
+}

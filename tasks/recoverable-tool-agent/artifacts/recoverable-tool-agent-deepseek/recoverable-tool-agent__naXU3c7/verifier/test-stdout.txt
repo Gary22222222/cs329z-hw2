@@ -1,0 +1,33 @@
+test_concurrent (__main__.WorkflowTests.test_concurrent) ... FAIL
+test_conflict_after_success (__main__.WorkflowTests.test_conflict_after_success) ... ok
+test_crash_and_restart (__main__.WorkflowTests.test_crash_and_restart) ... ok
+test_denial_and_conflict (__main__.WorkflowTests.test_denial_and_conflict) ... ok
+test_invalid (__main__.WorkflowTests.test_invalid) ... ok
+test_normal_and_replay (__main__.WorkflowTests.test_normal_and_replay) ... ok
+test_permanent_cached (__main__.WorkflowTests.test_permanent_cached) ... ok
+test_retry_budget_and_recovery (__main__.WorkflowTests.test_retry_budget_and_recovery) ... ok
+test_transient_modes (__main__.WorkflowTests.test_transient_modes) ... ok
+
+======================================================================
+FAIL: test_concurrent (__main__.WorkflowTests.test_concurrent)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tests/test_outputs.py", line 101, in test_concurrent
+    self.assertEqual(self.counts(), (1, 1))
+AssertionError: Tuples differ: (1, 4) != (1, 1)
+
+First differing element 1:
+4
+1
+
+- (1, 4)
+?     ^
+
++ (1, 1)
+?     ^
+
+
+----------------------------------------------------------------------
+Ran 9 tests in 2.917s
+
+FAILED (failures=1)

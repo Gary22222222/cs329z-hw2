@@ -1,0 +1,11 @@
+{
+    "task": {
+        "path": "D:\\cs329z-hw2\\tasks\\recoverable-tool-agent"
+    },
+    "trial_name": "recoverable-tool-agent__U6sYW5r",
+    "trials_dir": "D:\\cs329z-hw2\\tasks\\recoverable-tool-agent\\artifacts\\recoverable-tool-agent-nop-v2",
+    "agent": {
+        "name": "nop"
+    },
+    "job_id": "8e2d583b-bc03-4df1-a5a2-e8d79c673495"
+}

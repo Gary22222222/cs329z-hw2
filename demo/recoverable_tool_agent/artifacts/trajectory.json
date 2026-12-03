@@ -1,0 +1,73 @@
+{
+  "model": "deepseek-v4.1-flash-1017",
+  "messages": [
+    {
+      "role": "system",
+      "content": "Handle the customer's missing delivery. Query order facts first. Replace only when policy permits. Use tools and report the actual result."
+    },
+    {
+      "role": "user",
+      "content": "My order demo-order-1 never arrived. Please arrange a replacement."
+    },
+    {
+      "annotations": null,
+      "audio": null,
+      "content": "I'll look up the order facts and replacement policy first.",
+      "function_call": null,
+      "reasoning_content": null,
+      "refusal": null,
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "function": {
+            "arguments": "{\"order_id\": \"demo-order-1\"}",
+            "name": "lookup_order"
+          },
+          "id": "call_cb97764ea6d04f2dadb2a953",
+          "index": 0,
+          "type": "function"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "tool_call_id": "call_cb97764ea6d04f2dadb2a953",
+      "content": "{\"order_id\": \"demo-order-1\", \"delivered\": false, \"replacement_allowed\": true}"
+    },
+    {
+      "annotations": null,
+      "audio": null,
+      "content": "The order shows as not delivered and replacement is allowed, so I'll proceed.",
+      "function_call": null,
+      "reasoning_content": null,
+      "refusal": null,
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "function": {
+            "arguments": "{\"order_id\": \"demo-order-1\"}",
+            "name": "replace_order"
+          },
+          "id": "call_ec9d2e548eff4c30b3399280",
+          "index": 0,
+          "type": "function"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "tool_call_id": "call_ec9d2e548eff4c30b3399280",
+      "content": "{\"replacement_id\": \"replacement-demo-ticket-1\", \"status\": \"completed\"}"
+    },
+    {
+      "annotations": null,
+      "audio": null,
+      "content": "Your replacement has been arranged successfully.\n\n- **Order:** demo-order-1 (confirmed not delivered)\n- **Replacement status:** Completed\n- **Replacement reference:** replacement-demo-ticket-1\n\nKeep that reference handy in case you need to follow up. Is there anything else I can help with?",
+      "function_call": null,
+      "reasoning_content": null,
+      "refusal": null,
+      "role": "assistant",
+      "tool_calls": null
+    }
+  ]
+}
